@@ -48,89 +48,19 @@ if ('ResizeObserver' in window) {
 
 const form = select('#contact-form');
 const status = select('#contact-status');
-let currentDraft = '';
-let draftRevision = 0;
-function clearSuccess() {
-  ['#contact-submit', '#copy-message'].forEach(selector => {
-    const button = select(selector);
-    button.classList.remove('is-success');
-    button.textContent = selector === '#contact-submit' ? 'Prepare my draft' : 'Copy note';
-  });
-}
-function showSuccess(selector, label) {
-  const button = select(selector);
-  button.classList.add('is-success');
-  button.textContent = label;
-}
-
-function buildDraft({ name, email, topic, message }) {
-  const cleanName = name.trim();
-  const cleanEmail = email.trim();
-  const cleanMessage = message.trim();
-  if (!cleanName || !cleanEmail || !cleanMessage) return '';
-  return `To: Ntiyiso Adoration\nFrom: ${cleanName} <${cleanEmail}>\nSubject: ${topic}\n\nHi Ntiyiso,\n\n${cleanMessage}\n\nRegards,\n${cleanName}`;
-}
-function invalidateDraft() {
-  clearSuccess();
-  currentDraft = '';
-  draftRevision++;
-  select('#message-result').hidden = true;
-  status.textContent = '';
-}
-form.addEventListener('input', invalidateDraft);
-form.addEventListener('change', invalidateDraft);
+// Keep native form submission so FormSubmit can verify visitors and show its result.
 form.addEventListener('submit', event => {
-  event.preventDefault();
-  if (!form.reportValidity()) return;
-  currentDraft = buildDraft(Object.fromEntries(new FormData(form)));
-  draftRevision++;
-  if (!currentDraft) {
-    status.textContent = 'Please add your name, email, and message before preparing a draft.';
+  for (const name of ['name', 'email', 'message']) {
+    const field = form.elements.namedItem(name);
+    field.value = field.value.trim();
+  }
+  if (!form.reportValidity()) {
+    event.preventDefault();
+    status.textContent = 'Please add your name, a valid email, and your message.';
     return;
   }
-  clearSuccess();
-  showSuccess('#contact-submit', 'Draft prepared ?');
-  select('#message-preview').textContent = currentDraft;
-  select('#message-result').hidden = false;
-  status.textContent = 'Draft prepared. Copy or download it; no message has been sent.';
+  status.textContent = 'Opening secure verification to send your message?';
 });
-select('#copy-message').addEventListener('click', async () => {
-  if (!currentDraft) return;
-  const revision = draftRevision;
-  try {
-    await navigator.clipboard.writeText(currentDraft);
-    if (revision === draftRevision) {
-      showSuccess('#copy-message', 'Note copied ?');
-      status.textContent = 'Note copied. Paste it into your preferred messaging app.';
-    }
-  } catch {
-    if (revision !== draftRevision) return;
-    select('#copy-message').classList.remove('is-success');
-    select('#copy-message').textContent = 'Copy note';
-    const range = document.createRange();
-    range.selectNodeContents(select('#message-preview'));
-    const selection = window.getSelection();
-    if (selection) {
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
-    status.textContent = 'Use your device’s Copy command on the selected draft, or download it.';
-  }
-});
-select('#download-message').addEventListener('click', () => {
-  if (!currentDraft) return;
-  const url = URL.createObjectURL(new Blob([currentDraft], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'message-for-ntiyiso.txt';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  status.textContent = 'Your draft download is ready. No message has been sent.';
-});
-// Prevent submission until the local-only composer is ready.
-select('#contact-submit').disabled = false;
 
 // Match the section crossing the actual anchor offset, rather than comparing
 // intersection ratios (which favors the preceding, shorter section).

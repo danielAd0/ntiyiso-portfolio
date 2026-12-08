@@ -48,9 +48,13 @@ Experience lists IT / Software Developer at Mafori Group, September 2026 – Pre
 
 Education and employment details appear in Experience; Core skills is the single list of technical and analytical skills. About focuses on personal interests.
 
-The contact composer prepares a copyable or downloadable draft. It does not send email, submit messages or store visitor details. Its submit button stays disabled until the local event handlers load.
+The contact form posts to FormSubmit for delivery to adorenti12@gmail.com. Visitors complete the provider verification and see its submission result. JavaScript is optional. On the first submission, the owner must follow the FormSubmit activation email (check spam too) before delivery is enabled. Test delivery from the hosted site after activation; local checks do not send email. FormSubmit processes visitor details and retains submissions for 30 days.
 
 Mobile navigation stays visible without JavaScript. Motion respects reduced-motion preferences; content is never hidden while waiting for a scroll observer.
+
+## Search and social previews
+
+`index.html` carries a canonical URL, Open Graph and Twitter card tags, and a JSON-LD `Person` block. The share image is `dist/assets/og-image.png` (1200×630). `dist/robots.txt` and `dist/sitemap.xml` point at https://ntiyiso-portfolio.vercel.app/; update them if the domain changes.
 
 ## Hosting and validation
 

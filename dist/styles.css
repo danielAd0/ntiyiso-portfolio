@@ -1154,4 +1154,41 @@ html { scrollbar-gutter:stable; }
   .project-content { padding-left:0; }
 }
 
+/* Role highlights, project facts and code links. */
+.experience-points {
+  margin:14px 0 0;
+  padding-left:1.1em;
+  max-width:60ch;
+  color:var(--muted);
+}
+.experience-points li + li { margin-top:6px; }
+.experience-points li::marker { color:var(--wine); }
+
+.project-facts {
+  display:grid;
+  gap:10px;
+  margin:20px 0 0;
+}
+.project-facts > div {
+  display:grid;
+  grid-template-columns:90px minmax(0,1fr);
+  gap:12px;
+}
+.project-facts dt {
+  font-size:.875rem;
+  font-weight:700;
+  color:var(--wine);
+}
+.project-facts dd { margin:0; }
+@media (max-width:560px) {
+  .project-facts > div { grid-template-columns:1fr; gap:2px; }
+}
+.project-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:24px;
+  margin-top:18px;
+}
+.project-links .text-link { color:var(--wine); font-weight:700; }
+
 }

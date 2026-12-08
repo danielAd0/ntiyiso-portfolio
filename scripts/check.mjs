@@ -21,8 +21,8 @@ for (const match of html.matchAll(/(?:for|aria-controls|aria-labelledby)="([^"]+
   for (const id of match[1].split(' ')) assert.ok(ids.includes(id), `Missing label target: ${id}`);
 }
 assert.ok(!/hobby-football|football-turn/.test(html + css));
-assert.equal([...html.matchAll(/mafori_screenshot[123][.]png/g)].length, 3);
-assert.equal([...html.matchAll(/<details class="project-card\b/g)].length, 3);
+assert.equal([...html.matchAll(/mafori_screenshot[123][.]webp/g)].length, 3);
+assert.equal([...html.matchAll(/<details class="project-card\b/g)].length, 4);
 assert.ok(html.includes('Mafori Group') && html.includes('IT / Software Developer'));
 assert.ok(html.includes('datetime="2026-09"') && html.includes('Diploma in Computer Science'));
 assert.ok(!/Budget Tracker|Inventory System|Task Manager|Dan Adoration/.test(html));
@@ -121,35 +121,20 @@ await get('#main-nav').fire('click', { target: { closest: () => browser.links[2]
 assert.equal(get('.menu-toggle').getAttribute('aria-expanded'), 'false');
 
 const form = get('#contact-form');
-get('#message-result').hidden = true;
+assert.ok(html.includes('action="https://formsubmit.co/adorenti12@gmail.com"'));
+assert.ok(!html.includes('id="message-result"'));
+form.elements = { namedItem: name => form.fields[name] };
+form.fields = { name: { value: ' Alex ' }, email: { value: ' alex@example.com ' }, message: { value: ' Hello ' } };
 form.valid = false;
 let prevented = false;
 await form.fire('submit', { preventDefault() { prevented = true; } });
-assert.ok(prevented && get('#message-result').hidden);
+assert.ok(prevented);
 form.valid = true;
-form.data = { name: ' Alex ', email: ' alex@example.com ', topic: 'Collaboration', message: ' <script>hello</script> ' };
-await form.fire('submit', { preventDefault() {} });
-assert.equal(get('#message-result').hidden, false);
-assert.equal(get('#contact-submit').textContent, 'Draft prepared ?');
-assert.ok(get('#message-preview').textContent.includes('From: Alex <alex@example.com>'));
-assert.ok(get('#message-preview').textContent.includes('\n<script>hello</script>\n'));
-await get('#copy-message').fire('click');
-assert.equal(browser.copied, get('#message-preview').textContent);
-assert.equal(get('#copy-message').textContent, 'Note copied ?');
-await get('#download-message').fire('click');
-assert.equal(browser.downloaded.download, 'message-for-ntiyiso.txt');
-assert.ok(browser.revoked);
-browser.failClipboard();
-await get('#copy-message').fire('click');
-assert.ok(browser.selected);
-assert.ok(!get('#copy-message').classList.contains('is-success'));
-await form.fire('change');
-assert.ok(get('#message-result').hidden);
-assert.equal(get('#contact-status').textContent, '');
-form.data.name = '  ';
-await form.fire('submit', { preventDefault() {} });
-assert.ok(get('#message-result').hidden);
-assert.ok(get('#contact-status').textContent.includes('Please add'));
+prevented = false;
+await form.fire('submit', { preventDefault() { prevented = true; } });
+assert.equal(prevented, false, 'Valid forms must submit to the email provider');
+assert.equal(form.fields.message.value, 'Hello');
+assert.ok(get('#contact-status').textContent.includes('verification'));
 
 assert.equal(browser.observerList.length, 1);
 browser.observerList[0].callback([{ isIntersecting: true, target: browser.reveal[0] }]);
@@ -174,7 +159,7 @@ try {
   const head = await fetch(base + '/', { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
-  console.log('PASS: structure, experience, placeholders, navigation, composer, motion preferences and Node HTTP routes. Interaction checks use a DOM simulation; run scripts/browser-audit.mjs for browser verification.');
+  console.log('PASS: structure, experience, placeholders, navigation, contact submission, motion preferences and Node HTTP routes. Interaction checks use a DOM simulation; run scripts/browser-audit.mjs for browser verification.');
 } finally {
   await new Promise(resolve => server.close(resolve));
 }
