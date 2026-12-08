@@ -197,11 +197,11 @@ try {
   })()`);
   report.form.requiredLabels = await evaluate('[...document.querySelectorAll("[required]")].map(el => ({ id: el.id, label: document.querySelector(`label[for="${el.id}"]`).textContent }))');
   await evaluate('document.querySelector("#contact-submit").click()');
-  report.form.emptySubmission = await evaluate('({ invalidField: document.activeElement.id, validationMessage: document.querySelector("#contact-name").validationMessage, draftHidden: document.querySelector("#message-result").hidden })');
+  report.form.emptySubmission = await evaluate('({ invalidField: document.activeElement.id, validationMessage: document.querySelector("#contact-name").validationMessage })');
   await evaluate('document.querySelector("#contact-name").value = "Alex"; document.querySelector("#contact-email").value = "bad-email"; document.querySelector("#contact-submit").click()');
   report.form.invalidEmail = await evaluate('({ invalidField: document.activeElement.id, validationMessage: document.querySelector("#contact-email").validationMessage })');
-  await evaluate('document.querySelector("#contact-email").value = "alex@example.com"; document.querySelector("#contact-message").value = "Hello"; document.querySelector("#contact-submit").click()');
-  report.form.validDraft = await evaluate('({ draftVisible: !document.querySelector("#message-result").hidden, status: document.querySelector("#contact-status").textContent })');
+  await evaluate('document.querySelector("#contact-form").addEventListener("submit", event => { window.contactSubmitted = !event.defaultPrevented; event.preventDefault(); }); document.querySelector("#contact-email").value = "alex@example.com"; document.querySelector("#contact-message").value = "Hello"; document.querySelector("#contact-submit").click()');
+  report.form.validSubmission = await evaluate('({ submitted: window.contactSubmitted, action: document.querySelector("#contact-form").action, status: document.querySelector("#contact-status").textContent })');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   report.reducedMotion = await evaluate('({ matches: matchMedia("(prefers-reduced-motion: reduce)").matches, smoothScrollDisabled: getComputedStyle(document.documentElement).scrollBehavior === "auto", animatedElements: [...document.querySelectorAll("body *")].filter(el => getComputedStyle(el).animationName !== "none").length })');
   const { root } = await send('DOM.getDocument');
@@ -223,30 +223,30 @@ try {
   assert.ok(await linkedProjectVisible('mafori-fc'), 'Initial deep link must open the project below the header');
   for (const preference of ['no-preference', 'reduce']) {
     await send('Emulation.setEmulatedMedia', { features:[{name:'prefers-reduced-motion',value:preference}] });
-    for (const id of ['project-two', 'project-three', 'mafori-fc']) {
+    for (const id of ['credit-advisory', 'it-helpdesk', 'mafori-fc']) {
       await evaluate(`document.getElementById('${id}').open = false; location.hash = '${id}'`);
       await delay(350);
       assert.ok(await linkedProjectVisible(id), 'Hash changes must expand the requested disclosure');
     }
   }
-  await evaluate('location.hash = "project-two"'); await delay(250);
-  await evaluate('location.hash = "project-three"'); await delay(250);
-  await evaluate('document.querySelector("#project-two").open = false; history.back()'); await delay(350);
-  assert.ok(await linkedProjectVisible('project-two'), 'Back must reopen the previous project');
-  await evaluate('document.querySelector("#project-three").open = false; history.forward()'); await delay(350);
-  assert.ok(await linkedProjectVisible('project-three'), 'Forward must reopen the next project');
+  await evaluate('location.hash = "credit-advisory"'); await delay(250);
+  await evaluate('location.hash = "it-helpdesk"'); await delay(250);
+  await evaluate('document.querySelector("#credit-advisory").open = false; history.back()'); await delay(350);
+  assert.ok(await linkedProjectVisible('credit-advisory'), 'Back must reopen the previous project');
+  await evaluate('document.querySelector("#it-helpdesk").open = false; history.forward()'); await delay(350);
+  assert.ok(await linkedProjectVisible('it-helpdesk'), 'Forward must reopen the next project');
   await evaluate(`window.linkClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text => { window.projectCopied = text; }}});`);
-  for (const id of ['mafori-fc', 'project-two', 'project-three']) {
+  for (const id of ['mafori-fc', 'credit-advisory', 'it-helpdesk']) {
     await evaluate(`document.querySelector('#${id} .project-link-button').click()`);
     await delay(100);
     assert.ok(await evaluate(`window.projectCopied === new URL('/?share=1#${id}', location.origin).href && document.querySelector('#${id} .project-link-controls [role="status"]').textContent === 'Project link copied to clipboard.'`));
   }
-  await evaluate(`Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async () => {throw Error('Denied');}}}); document.querySelector('#project-three .project-link-button').click()`);
+  await evaluate(`Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async () => {throw Error('Denied');}}}); document.querySelector('#it-helpdesk .project-link-button').click()`);
   await delay(100);
   assert.ok(await evaluate(`(() => {
-    const field = document.querySelector('#project-three-link'); field.focus();
-    return field.getClientRects().length > 0 && field.readOnly && field.value.endsWith('/?share=1#project-three') && field.selectionEnd === field.value.length && document.querySelector('#project-three .project-link-controls [role="status"]').textContent.startsWith('Could not copy');
+    const field = document.querySelector('#it-helpdesk-link'); field.focus();
+    return field.getClientRects().length > 0 && field.readOnly && field.value.endsWith('/?share=1#it-helpdesk') && field.selectionEnd === field.value.length && document.querySelector('#it-helpdesk .project-link-controls [role="status"]').textContent.startsWith('Could not copy');
   })()`), 'Clipboard failure must expose a selectable, accurate fallback URL');
   await evaluate(`if (window.linkClipboard) Object.defineProperty(navigator,'clipboard',window.linkClipboard); else delete navigator.clipboard; location.hash = 'about';`);
   await delay(300);
@@ -265,7 +265,7 @@ try {
   assert.ok(report.keyboard.disclosureEnter && report.keyboard.disclosureSpace && report.keyboard.focusStyles.every(f => f.focusable && f.visibleOutline));
   assert.ok(report.keyboard.touchDisclosure && Object.values(report.withoutJavaScript).every(Boolean) && report.reducedMotion.flourishVisible);
   assert.ok(report.form.requiredLabels.every(l => l.label.includes('(required)')));
-  assert.ok(report.form.emptySubmission.draftHidden && report.form.invalidEmail.invalidField === 'contact-email' && report.form.validDraft.draftVisible);
+  assert.ok(report.form.emptySubmission.invalidField === 'contact-name' && report.form.invalidEmail.invalidField === 'contact-email' && report.form.validSubmission.submitted);
   assert.ok(report.reducedMotion.matches && report.reducedMotion.smoothScrollDisabled && report.reducedMotion.animatedElements === 0 && report.reducedMotion.socialHoverTransform === 'none');
   assert.equal(errors.length, 0);
   assert.ok(report.features.eveningTheme && report.features.themeRemembered && report.features.themeWithoutStorage && report.features.progressAtTop && report.features.progressAtBottom && report.features.previewsInactive);
